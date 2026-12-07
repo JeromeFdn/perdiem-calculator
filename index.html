@@ -4,24 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Per Diem Calculator</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1a1a2e;
-    --ink-light: #4a4a6a;
-    --rule: #d0d0e0;
-    --bg: #f7f7fb;
+    /* Jerome Foundation palette. Teal is the brand accent; crimson marks
+       deductions, errors and keyboard focus; blue marks partial travel days.
+       The darker variants exist so small text clears 4.5:1 on its tint. */
+    --ink: #121212;
+    --ink-light: #565656;
+    --rule: #d9dddd;
+    --bg: #f5f7f7;
     --white: #ffffff;
-    --accent: #2d5be3;
-    --accent-light: #e8edfb;
-    --green: #1a7a4a;
-    --green-light: #e6f4ed;
-    --warn: #b85c00;
-    --warn-light: #fdf0e6;
-    --red-light: #fdecea;
-    --red: #c0392b;
-    --mono: 'IBM Plex Mono', monospace;
-    --sans: 'IBM Plex Sans', sans-serif;
+    --accent: #007c89;
+    --accent-deep: #005f69;
+    --accent-light: #eaf4f5;
+    --accent-border: #bcdde1;
+    --full: #005f69;
+    --full-light: #eaf4f5;
+    --travel: #17688a;
+    --travel-light: #e8f4fa;
+    --red: #c40339;
+    --red-light: #fdeaef;
+    --focus: #ea0546;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    --sans: 'Figtree', Aptos, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,23 +46,38 @@
   .screen-only { }
   .print-only { display: none; }
 
+  body { border-top: 5px solid var(--accent); }
+
   header {
-    background: var(--ink);
-    color: white;
-    padding: 20px 32px;
-    display: flex;
-    align-items: baseline;
-    gap: 16px;
+    background: var(--white);
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding: 20px 32px 18px;
+  }
+  .brandbar { display: flex; height: 4px; max-width: 860px; margin: 0 auto 14px; border-radius: 2px; overflow: hidden; }
+  .brandbar i { flex: 1; }
+  .brandbar i:nth-child(1) { background: var(--accent); }
+  .brandbar i:nth-child(2) { background: #2baadf; }
+  .brandbar i:nth-child(3) { background: var(--focus); }
+  .header-inner { max-width: 860px; margin: 0 auto; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .eyebrow {
+    display: block;
+    max-width: 860px;
+    margin: 0 auto 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
   }
   header h1 {
-    font-size: 18px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   header span {
     font-size: 12px;
-    opacity: 0.5;
-    font-family: var(--mono);
+    color: var(--ink-light);
   }
 
   .container {
@@ -72,7 +95,7 @@
   }
 
   .section-head {
-    background: var(--ink);
+    background: var(--accent);
     color: white;
     padding: 9px 16px;
     font-size: 11px;
@@ -112,15 +135,19 @@
     transition: border-color 0.15s;
     width: 100%;
   }
-  .field input:focus, .field select:focus {
-    outline: none;
+  .field input:focus, .field select:focus, .field textarea:focus {
     border-color: var(--accent);
+  }
+  .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible,
+  button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
   .field textarea { resize: vertical; min-height: 56px; }
 
   .rate-display {
     background: var(--accent-light);
-    border: 1px solid #c0cef5;
+    border: 1px solid var(--accent-border);
     border-radius: 4px;
     padding: 10px 14px;
     font-family: var(--mono);
@@ -155,7 +182,7 @@
     vertical-align: middle;
   }
   .day-table tr:last-child td { border-bottom: none; }
-  .day-table tr:hover td { background: #f9f9fd; }
+  .day-table tr:hover td { background: #f6fafa; }
 
   .day-table td.date-cell { font-family: var(--mono); font-size: 12px; color: var(--ink-light); }
   .day-table td.type-cell select {
@@ -190,7 +217,7 @@
     text-align: right;
     font-weight: 500;
   }
-  .amount-cell.reduced { color: var(--warn); }
+  .amount-cell.reduced { color: var(--travel); }
   .amount-cell.zero { color: var(--red); }
 
   .travel-tag {
@@ -201,8 +228,8 @@
     font-weight: 600;
     letter-spacing: 0.04em;
   }
-  .tag-travel { background: var(--warn-light); color: var(--warn); }
-  .tag-full { background: var(--green-light); color: var(--green); }
+  .tag-travel { background: var(--travel-light); color: var(--travel); }
+  .tag-full { background: var(--full-light); color: var(--full); }
 
   /* Totals */
   .totals-grid {
@@ -303,8 +330,12 @@
 <body>
 
 <header class="screen-only">
-  <h1>Per Diem Calculator</h1>
-  <span>GSA CONUS Rates · Reimbursement rates last updated October 1, 2026</span>
+  <div class="brandbar" aria-hidden="true"><i></i><i></i><i></i></div>
+  <span class="eyebrow">Jerome Foundation</span>
+  <div class="header-inner">
+    <h1>Per Diem Calculator</h1>
+    <span>GSA CONUS Rates · Reimbursement rates last updated October 1, 2026</span>
+  </div>
 </header>
 
 <div class="container">
@@ -447,7 +478,7 @@
   <div class="section" id="dailySection" style="display:none">
     <div class="section-head">Daily Breakdown</div>
     <div class="section-body screen-only" style="padding: 12px 20px 0; border-bottom: 1px solid var(--rule);">
-      <div style="background: var(--accent-light); border: 1px solid #c0cef5; border-radius: 4px; padding: 11px 14px; font-size: 12px; line-height: 1.6; color: var(--ink-light);">
+      <div style="background: var(--accent-light); border: 1px solid var(--accent-border); border-radius: 4px; padding: 11px 14px; font-size: 12px; line-height: 1.6; color: var(--ink-light);">
         <strong style="color: var(--ink);">How to use the checkboxes:</strong> Check a meal to exclude it from your reimbursement — only mark meals that were provided to you during your actual travel window (after your departure time on the first day, before your return time on the last day). Examples: a conference lunch, a hosted dinner, or a meal included in a registration fee. The tool automatically calculates the deduction using GSA meal values. The first and last days of travel are reimbursed at 75% of the daily rate. Meals shown in gray are outside your travel window and cannot be claimed.
       </div>
     </div>
